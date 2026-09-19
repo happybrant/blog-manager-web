@@ -1,23 +1,20 @@
 import request from '@/utils/request'
 
+// 用户登录
+// token（登录凭证）通过响应头 x-auth-token 返回
+// 用户信息（含角色编码 roleCodes、权限码 permissions）在响应体 data 中返回
 export function login(data) {
   return request({
-    url: '/user/login',
+    url: '/security/user/login',
     method: 'post',
-    data
-  })
-}
-
-export function getInfo() {
-  return request({
-    url: '/user/getUserInfo',
-    method: 'get'
+    data,
+    skipToken: true // 登录接口无需携带旧 token
   })
 }
 
 export function logout() {
   return request({
-    url: '/user/logout',
+    url: '/security/user/logout',
     method: 'post'
   })
 }
@@ -25,7 +22,7 @@ export function logout() {
 // 查询用户列表
 export function getUserListPager(data) {
   return request({
-    url: '/user/list',
+    url: '/security/user/pageList',
     method: 'post',
     data: data,
     withCredentials: false
@@ -34,7 +31,7 @@ export function getUserListPager(data) {
 // 新增用户
 export function addUser(data) {
   return request({
-    url: '/user/add',
+    url: '//security/user/add',
     method: 'post',
     data: data,
     withCredentials: false
@@ -44,7 +41,7 @@ export function addUser(data) {
 // 更新用户
 export function updateUser(data) {
   return request({
-    url: '/user/update',
+    url: '/security/user/update',
     method: 'post',
     data: data,
     withCredentials: false
@@ -53,7 +50,7 @@ export function updateUser(data) {
 // 更新用户登录密码
 export function updatePwd(data) {
   return request({
-    url: '/user/updatePwd',
+    url: '/security/user/updatePwd',
     method: 'post',
     data: data,
     withCredentials: false

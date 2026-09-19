@@ -34,24 +34,43 @@ export function filterAsyncRoutes(routes, roles) {
   return res
 }
 
-export function fnAddDynamicMenuRoutes(menuList = [], routes = []) {
+// 笔记分类节点生成路由时需要保证：
+// 1、path唯一，同一个层级中分类编码重复时只保留第一个，否则菜单key重复（Duplicate keys detected）；
+// 2、name唯一，避免分类同名时Vue Router报路由重复定义（使用分类id，id缺失时退回编码）；
+// 3、不直接修改noteRoutes等路由配置对象，避免多次生成路由时互相污染
+export function fnAddDynamicMenuRoutes(menuList = [], routes = [], nameSuffix = '') {
   // 用于保存普通路由数据
   const temp = []
   // 用于保存存在子路由的路由数据
   let route = []
+  // 同一层级已生成的分类编码，用于过滤重复分类
+  const generatedCodes = []
   // 遍历数据
   for (let i = 0; i < menuList.length; i++) {
+    const item = menuList[i] || {}
+    // 分类编码为空时无法生成路由，直接跳过
+    if (item.code == null || item.code === '') {
+      continue
+    }
+    // 同一层级中分类编码重复时只保留第一个，避免生成相同path的路由
+    if (generatedCodes.indexOf(item.code) > -1) {
+      console.warn('笔记分类编码重复，已跳过重复的分类：', item.code, item.name)
+      continue
+    }
+    generatedCodes.push(item.code)
+    const uniqueKey = item.id != null ? item.id : item.code
+    const routeName = 'NoteCategory_' + uniqueKey + nameSuffix
     // 存在子路由，则递归遍历，并返回数据作为 children 保存
-    if (menuList[i].children && menuList[i].children.length > 0) {
+    if (item.children && item.children.length > 0) {
       // 获取路由的基本格式
-      route = getRoute(menuList[i])
+      route = getRoute(item, routeName)
       // 递归处理子路由数据，并返回，将其作为路由的 children 保存
-      route.children = fnAddDynamicMenuRoutes(menuList[i].children)
+      route.children = fnAddDynamicMenuRoutes(item.children, [], nameSuffix)
       // 保存存在子路由的路由
       routes.push(route)
     } else {
       // 保存普通路由
-      temp.push(getRoute(menuList[i]))
+      temp.push(getRoute(item, routeName))
     }
   }
   // 返回路由结果
@@ -59,13 +78,13 @@ export function fnAddDynamicMenuRoutes(menuList = [], routes = []) {
 }
 
 // 返回路由的基本格式
-function getRoute(item) {
+function getRoute(item, name) {
   // 路由基本格式
   const route = {
-    // 路由的路径
+    // 路由的路径，使用分类编码，保证不同分类的路由互不相同
     path: '/note/list/' + item.code,
-    // 路由名
-    name: item.name,
+    // 路由名，使用分类id保证唯一
+    name: name,
     // 路由所在组件
     component: () => import('@/views/blog/list'),
     meta: {
@@ -91,6 +110,29 @@ const mutations = {
   }
 }
 
+// 复制笔记路由，并将根据分类动态生成的路由加载到笔记列表下面
+// 注意：不能直接修改noteRoutes配置对象，否则多次生成路由时会互相污染
+function createNoteRoutes(categoryList, nameSuffix) {
+  const noteRoutesCopy = {
+    ...noteRoutes,
+    // 复制一层children，避免修改原始路由配置
+    children: noteRoutes.children.map(child => ({ ...child }))
+  }
+  // 笔记列表路由
+  const listRoute = noteRoutesCopy.children.find(child => child.name === '笔记列表') || noteRoutesCopy.children[0]
+  if (listRoute) {
+    listRoute.children = fnAddDynamicMenuRoutes(
+      Array.isArray(categoryList) ? categoryList : [],
+      [],
+      nameSuffix
+    )
+  }
+  return noteRoutesCopy
+}
+
+// 记录动态路由的生成次数，用于生成唯一的路由名（route name重复时Vue Router会报路由重复定义的警告）
+let generateTimes = 0
+
 const actions = {
   generateRoutes({ commit }, { roles, categoryList }) {
     return new Promise((resolve) => {
@@ -100,13 +142,14 @@ const actions = {
       } else {
         accessedRoutes = filterAsyncRoutes(asyncRoutes, roles)
       }
-      // 根据分类动态生成路由
-      const noteCategoryRoutes = fnAddDynamicMenuRoutes(categoryList)
-      // 将路由加载博客列表下面
-      noteRoutes.children[0].children = noteCategoryRoutes
+      // 根据分类动态生成笔记分类路由
+      const nameSuffix = generateTimes > 0 ? '_' + generateTimes : ''
+      generateTimes++
+      const dynamicNoteRoutes = createNoteRoutes(categoryList, nameSuffix)
       // 先移除笔记路由
       accessedRoutes = accessedRoutes.filter(item => item.name !== '笔记')
-      accessedRoutes.unshift(noteRoutes)
+      // 将笔记路由加载到路由中
+      accessedRoutes.unshift(dynamicNoteRoutes)
       commit('SET_ROUTES', accessedRoutes)
       resolve(accessedRoutes)
     })

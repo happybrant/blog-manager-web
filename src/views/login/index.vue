@@ -97,13 +97,15 @@ export default {
           _this.$store
             .dispatch('user/login', _this.loginForm)
             .then((response) => {
+              // token在响应头x-auth-token中返回，用户信息在响应体data中返回
+              // 二者均已由store写入Vuex并持久化，这里只需处理登录结果提示与页面跳转
               if (response != null && response.code === 200) {
-                _this.$router.push({ path: _this.redirect || '/' })
                 _this.$message({
-                  message: '登录成功',
+                  message: response.message || '登录成功',
                   type: 'success',
                   showClose: true
                 })
+                _this.$router.push({ path: _this.redirect || '/' })
               } else {
                 _this.$message({
                   message:
@@ -120,6 +122,14 @@ export default {
             })
             .catch((error) => {
               console.log(error)
+              // 请求异常已在request响应拦截器中统一提示，这里只提示未被提示过的异常
+              if (error != null && error.handled !== true) {
+                _this.$message({
+                  message: error.message || '登录失败',
+                  type: 'error',
+                  showClose: true
+                })
+              }
               _this.loading = false
             })
         } else {

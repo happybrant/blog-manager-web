@@ -11,8 +11,8 @@
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="展示名" prop="displayName">
-              <el-input v-model="form.displayName" placeholder="请填写展示名" />
+            <el-form-item label="真实姓名" prop="realName">
+              <el-input v-model="form.realName" placeholder="请填写真实姓名" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -35,7 +35,7 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="用户头像" prop="headerUrl">
+            <el-form-item label="用户头像" prop="avatar">
               <el-upload
                 class="avatar-uploader"
                 :action="uploadPath"
@@ -44,7 +44,7 @@
                 :on-success="handleAvatarSuccess"
                 :before-upload="beforeAvatarUpload"
               >
-                <img v-if="form.headerUrl" :src="form.headerUrl" class="avatar">
+                <img v-if="form.avatar" :src="form.avatar" class="avatar">
 
                 <i v-else class="el-icon-plus avatar-uploader-icon" />
               </el-upload>
@@ -71,14 +71,14 @@ export default {
       form: { // 表单对象
         id: '',
         username: '',
-        displayName: '',
+        realName: '',
         type: '2',
         email: '',
-        headerUrl: ''
+        avatar: ''
       },
       formRules: {
         username: [{ required: true, message: '请输入用户名', trigger: 'onblur' }],
-        displayName: [{ required: true, message: '请输入展示名', trigger: 'onblur' }]
+        realName: [{ required: true, message: '请输入真实姓名', trigger: 'onblur' }]
       },
       uploadPath: process.env.VUE_APP_BASE_API + '/file/upload',
       isLoading: false // 保存按钮是否加载状态
@@ -98,18 +98,21 @@ export default {
 
       this.form.id = ''
       this.form.username = ''
-      this.form.displayName = ''
+      this.form.realName = ''
       this.form.type = '2'
       this.form.email = ''
-      this.form.headerUrl = ''
+      this.form.avatar = ''
 
       if (data != null && data !== undefined) {
         this.form.id = data.id
         this.form.username = data.username
-        this.form.displayName = data.displayName
-        this.form.type = data.type + ''
+        // 兼容历史上使用过的展示名字段displayName与头像字段headerUrl
+        this.form.realName = data.realName != null ? data.realName : (data.displayName || '')
+        if (data.type != null) {
+          this.form.type = data.type + ''
+        }
         this.form.email = data.email
-        this.form.headerUrl = data.headerUrl
+        this.form.avatar = data.avatar != null ? data.avatar : (data.headerUrl || '')
       }
     },
     // 点击确定按钮
@@ -123,12 +126,12 @@ export default {
           }
 
           parameters.username = _this.form.username
-          parameters.displayName = _this.form.displayName
+          parameters.realName = _this.form.realName
           if (_this.dialogTitle !== '修改个人信息') {
             parameters.type = _this.form.type
           }
           parameters.email = _this.form.email
-          parameters.headerUrl = _this.form.headerUrl
+          parameters.avatar = _this.form.avatar
 
           let requestMethod = ''
           if (_this.dialogTitle === '新增用户') {
@@ -143,7 +146,15 @@ export default {
                 _this.$message({ message: '操作成功', type: 'success', showClose: true })
                 _this.dialogFormVisible = false
                 if (_this.dialogTitle === '修改个人信息') {
-                  _this.$store.state.user.userInfo = parameters
+                  // 修改个人信息后同步Vuex中的用户信息与本地缓存
+                  const userInfo = _this.$store.getters.userInfo || {}
+                  _this.$store.commit('user/SET_USERINFO', {
+                    ...userInfo,
+                    username: parameters.username,
+                    realName: parameters.realName,
+                    email: parameters.email,
+                    avatar: parameters.avatar
+                  })
                 } else {
                   _this.$parent.getUserListPager()
                 }
@@ -153,7 +164,10 @@ export default {
             })
             .catch(function(error) {
               console.log(error)
-              _this.$message({ message: error.msg || 'Has Error', type: 'error', showClose: true })
+              // 请求异常已在request响应拦截器中统一提示，这里只提示未被提示过的异常
+              if (error == null || error.handled !== true) {
+                _this.$message({ message: (error && (error.message || error.msg)) || 'Has Error', type: 'error', showClose: true })
+              }
             })
         }
       })
@@ -191,7 +205,7 @@ export default {
     },
 
     handleAvatarSuccess(res, file) {
-      this.form.headerUrl = res
+      this.form.avatar = res
     },
     beforeAvatarUpload(file) {
       const types = ['image/jpeg', 'image/png']

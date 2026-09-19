@@ -40,9 +40,9 @@
           <span>{{ row.username }}</span>
         </template>
       </el-table-column>
-      <el-table-column width="120px" align="center" label="显示名">
+      <el-table-column width="120px" align="center" label="真实姓名">
         <template slot-scope="scope">
-          <span>{{ scope.row.displayName }}</span>
+          <span>{{ scope.row.realName != null ? scope.row.realName : scope.row.displayName }}</span>
         </template>
       </el-table-column>
       <el-table-column align="center" label="邮箱">
@@ -58,8 +58,8 @@
             inactive-color="#ff4949"
             active-text="启用"
             inactive-text="禁用"
-            :active-value="1"
-            :inactive-value="2"
+            :active-value="active"
+            :inactive-value="disabled"
             @input="updateStatus(row)"
           />
         </template>
@@ -67,8 +67,8 @@
 
       <el-table-column class-name="status-col" label="类型" width="110">
         <template slot-scope="{row}">
-          <el-tag :type="row.type == 1?'success':'info'">
-            {{ row.type == 1 ? '管理员':'普通用户' }}
+          <el-tag :type="row.roleCodes.indexOf('admin') > -1?'success':'info'">
+            {{ row.roleCodes.indexOf('admin') > -1 ? '管理员':'普通用户' }}
           </el-tag>
         </template>
       </el-table-column>
@@ -96,9 +96,9 @@
 </template>
 
 <script>
-import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
-import { parseTime } from '@/utils/index'
-import EditForm from '@/views/user/edit'
+import Pagination from '@/components/Pagination'; // Secondary package based on el-pagination
+import { parseTime } from '@/utils/index';
+import EditForm from '@/views/user/edit';
 
 export default {
   name: 'UserList',
@@ -112,7 +112,7 @@ export default {
       stateType: '全部',
       type: '全部',
       listQuery: {
-        pageIndex: 1,
+        currentPage: 1,
         pageSize: 10,
         status: null,
         name: '',

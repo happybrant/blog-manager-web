@@ -17,5 +17,5 @@ module.exports = {
   /**
  * Ajax请求头TokenKey
  */
-  ajaxHeadersTokenKey: 'Authorization'
+  ajaxHeadersTokenKey: 'x-auth-token'
 }

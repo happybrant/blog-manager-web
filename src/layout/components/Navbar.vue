@@ -6,7 +6,7 @@
 
     <div class="right-menu">
       <!-- <BaseSearch /> -->
-      <div class="welcome">欢迎你，{{ userInfo.displayName }}</div>
+      <div class="welcome">欢迎你，{{ userInfo.realName || userInfo.displayName || userInfo.username }}</div>
       <el-dropdown class="avatar-container" trigger="click">
         <div class="avatar-wrapper">
           <img v-if="avatar" :src="avatar+'?imageView2/1/w/80/h/80'" class="user-avatar">

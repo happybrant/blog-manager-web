@@ -26,14 +26,16 @@ router.beforeEach(async(to, from, next) => {
       next({ path: '/' })
       NProgress.done() // hack: https://github.com/PanJiaChen/vue-element-admin/pull/2939
     } else {
-      // determine whether the user has obtained his permission roles through getInfo
-      const hasRoles = store.getters.roles && store.getters.roles.length > 0
-      if (hasRoles) {
+      // 用户信息（含角色、权限码）已随登录接口返回；这里判断是否已根据用户信息生成过动态路由
+      const hasUserInfo = store.getters.userInfo != null
+      const hasAccessedRoutes = store.getters.addRoutes && store.getters.addRoutes.length > 0
+      if (hasUserInfo && hasAccessedRoutes) {
         next()
       } else {
         try {
           // get user info
-          // note: roles must be a object array! such as: ['admin'] or ,['developer','editor']
+          // note: roles必须为角色编码数组，如 ['administrator'] 或 ['administrator','auditor']
+          // 用户信息取自登录接口的返回值（本地缓存），并获取生成笔记分类路由所需的分类列表
           const { roles, categoryList } = await store.dispatch('user/getInfo')
           const accessRoutes = await store.dispatch('permission/generateRoutes', { roles, categoryList })
           router.addRoutes(accessRoutes)
