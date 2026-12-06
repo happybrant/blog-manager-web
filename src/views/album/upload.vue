@@ -26,7 +26,7 @@
   </el-dialog>
 </template>
 <script>
-import store from '@/store'
+import store from '@/store';
 
 export default {
   data() {
@@ -60,14 +60,14 @@ export default {
           const config = {
             headers: {
               'Content-Type': 'multipart/form-data',
-              'Authorization': 'Bearer ' + store.getters.token
+              'X-AUTH-TOKEN': store.getters.token
             }
           }
           const url = process.env.VUE_APP_BASE_API + '/album/photo/add'
           this.$axios.post(url, formData, config)
             .then((response) => {
               response = response.data
-              if (response != null && response.data != null && response.code === 200) {
+              if (response != null && response.code === 200) {
                 _this.$message({ message: '上传成功', type: 'success', showClose: true })
                 _this.isLoading = false
                 _this.dialogFormVisible = false

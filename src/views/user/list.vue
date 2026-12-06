@@ -58,8 +58,8 @@
             inactive-color="#ff4949"
             active-text="启用"
             inactive-text="禁用"
-            :active-value="active"
-            :inactive-value="disabled"
+            active-value="active"
+            inactive-value="disabled"
             @input="updateStatus(row)"
           />
         </template>
@@ -90,7 +90,7 @@
         </template>
       </el-table-column>
     </el-table>
-    <pagination v-show="total>0" :total="total" :page.sync="listQuery.pageIndex" :limit.sync="listQuery.pageSize" @pagination="getUserListPager" />
+    <pagination v-show="total>0" :total="total" :page.sync="listQuery.currentPage" :limit.sync="listQuery.pageSize" @pagination="getUserListPager" />
     <EditForm ref="editForm" />
   </div>
 </template>
@@ -151,7 +151,7 @@ export default {
   },
   methods: {
     indexAdd(index) {
-      return index + 1 + (this.listQuery.pageIndex - 1) * this.listQuery.pageSize
+      return index + 1 + (this.listQuery.currentPage - 1) * this.listQuery.pageSize
     },
     parseTime(time, format) {
       return parseTime(time, format)
@@ -224,9 +224,9 @@ export default {
     // 修改用户状态
     updateStatus(row) {
       const _this = this
-      _this.$confirm('确定' + (row.status === 1 ? '禁用' : '启用') + '该用户?', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' })
+      _this.$confirm('确定' + (row.status === 'active' ? '禁用' : '启用') + '该用户?', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' })
         .then(() => {
-          row.status = row.status === 1 ? 2 : 1
+          row.status = row.status === 'active' ? 'disabled' : 'active'
           _this.$store
             .dispatch('user/updateUser', row)
             .then(function(response) {

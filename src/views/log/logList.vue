@@ -50,57 +50,57 @@
       <el-table-column type="selection" width="60" align="center" />
       <el-table-column align="center" label="序号" width="65" type="index" :index="indexAdd" />
 
-      <el-table-column width="180px" align="center" label="操作描述">
+      <el-table-column width="240px" align="center" label="操作描述">
         <template slot-scope="{row}">
-          <span>{{ row.description }}</span>
+          <span>{{ row.content }}</span>
         </template>
       </el-table-column>
       <el-table-column width="180px" align="center" label="菜单">
         <template slot-scope="{row}">
-          <span>{{ row.menu }}</span>
+          <span>{{ row.module }}</span>
         </template>
       </el-table-column>
-      <el-table-column align="center" label="url">
+      <el-table-column width="180px" align="center" label="请求结果">
         <template slot-scope="{row}">
-          <span>{{ row.url }}</span>
+          <span>{{ row.resultFlag_dicName }}</span>
         </template>
       </el-table-column>
       <el-table-column width="120px" align="center" label="操作耗时(毫秒)">
         <template slot-scope="{row}">
-          <span>{{ row.totalMillis }}</span>
+          <span>{{ row.cost }}</span>
         </template>
       </el-table-column>
-      <el-table-column width="120px" align="center" label="ip">
+      <el-table-column width="180px" align="center" label="ip">
         <template slot-scope="{row}">
-          <span>{{ row.ip }}</span>
+          <span>{{ row.requestIp }}</span>
         </template>
       </el-table-column>
-      <el-table-column align="center" label="请求参数" :show-overflow-tooltip="true">
+      <el-table-column align="center" label="请求客户端" :show-overflow-tooltip="true">
         <template slot-scope="{row}">
-          <span>{{ row.params }}</span>
+          <span>{{ row.agent }}</span>
         </template>
       </el-table-column>
       <el-table-column width="80px" align="center" label="请求用户">
         <template slot-scope="{row}">
-          <span>{{ row.username }}</span>
+          <span>{{ row.account }}</span>
         </template>
       </el-table-column>
       <el-table-column width="180px" align="center" label="请求时间">
         <template slot-scope="{row}">
-          <span>{{ parseTime(row.requestTime,'{y}-{m}-{d} {h}:{i}:{s}') }}</span>
+          <span>{{ parseTime(row.startTime,'{y}-{m}-{d} {h}:{i}:{s}') }}</span>
         </template>
       </el-table-column>
     </el-table>
-    <pagination v-show="total>0" :total="total" :page.sync="listQuery.pageIndex" :limit.sync="listQuery.pageSize" @pagination="getLogListPager" />
+    <pagination v-show="total > 0" :total="total" :page.sync="listQuery.currentPage" :limit.sync="listQuery.pageSize" @pagination="getLogListPager" />
     <EditForm ref="editForm" />
   </div>
 </template>
 
 <script>
-import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
-import { parseTime } from '@/utils/index'
-import EditForm from '@/views/user/edit'
-import LineChart from './components/LineChart'
+import Pagination from '@/components/Pagination'; // Secondary package based on el-pagination
+import { parseTime } from '@/utils/index';
+import EditForm from '@/views/user/edit';
+import LineChart from './components/LineChart';
 
 export default {
   name: 'UserList',
@@ -116,7 +116,7 @@ export default {
       dateRange: null,
       needFilter: false,
       listQuery: {
-        pageIndex: 1,
+        currentPage: 1,
         pageSize: 10,
         startTime: '',
         endTime: '',
@@ -158,7 +158,7 @@ export default {
   },
   methods: {
     indexAdd(index) {
-      return index + 1 + (this.listQuery.pageIndex - 1) * this.listQuery.pageSize
+      return index + 1 + (this.listQuery.currentPage - 1) * this.listQuery.pageSize
     },
     parseTime(time, format) {
       return parseTime(time, format)
@@ -169,11 +169,11 @@ export default {
       const _this = this
       _this.listLoading = true
       if (_this.dateRange != null && _this.dateRange.length > 0) {
-        _this.listQuery.startTime = _this.dateRange[0]
-        _this.listQuery.endTime = _this.dateRange[1]
+        _this.listQuery.startFromTime = _this.dateRange[0]
+        _this.listQuery.startToTime = _this.dateRange[1]
       } else {
-        _this.listQuery.startTime = ''
-        _this.listQuery.endTime = ''
+        _this.listQuery.startFromTime = ''
+        _this.listQuery.startEndTime = ''
       }
       if (!_this.needFilter) {
         _this.listQuery.totalMillis = 0
@@ -207,7 +207,7 @@ export default {
         .dispatch('log/getStatisticData')
         .then(function(response) {
           if (response != null) {
-            _this.lineChartData = response
+            _this.lineChartData = response.data
           } else {
             _this.lineChartData = []
           }

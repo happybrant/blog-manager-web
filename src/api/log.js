@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询日志列表
 export function getLogListPager(data) {
   return request({
-    url: '/accessLog/list',
+    url: '/security/log/pageList',
     method: 'post',
     data: data,
     withCredentials: false
@@ -11,7 +11,7 @@ export function getLogListPager(data) {
 }
 export function getLogById(data) {
   return request({
-    url: '/accessLog/getLogById',
+    url: '/security/accessLog/getLogById',
     method: 'get',
     params: data,
     withCredentials: false
@@ -20,7 +20,7 @@ export function getLogById(data) {
 
 export function getStatisticData() {
   return request({
-    url: '/accessLog/statistic',
+    url: '/security/log/statistics',
     method: 'get'
   })
 }
